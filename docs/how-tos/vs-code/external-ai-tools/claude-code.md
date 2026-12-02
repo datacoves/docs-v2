@@ -57,13 +57,11 @@ Drag the panel's tab or title bar to where you want it: the right sidebar, the l
 
 The file you have open and any text you select are added to your prompt automatically. The prompt box shows the active file as a chip, and a "N lines selected" note when you select text. Press `Alt+K` to insert an @-mention with the file and line numbers.
 
-## Trouble copying text from the terminal
+## Copying text from the terminal
 
-If you have problems copying text from Claude Code in the VS Code terminal, run this command inside Claude Code:
+Claude Code in the VS Code terminal always uses the classic renderer. To copy its output, select the text with the mouse and press `Ctrl+Shift+C`.
 
-```
-/tui default
-```
+Background sessions (`claude agents`, `claude --bg`) are turned off in Datacoves.
 
 ## MCP servers
 

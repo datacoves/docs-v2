@@ -59,9 +59,7 @@ The file you have open and any text you select are added to your prompt automati
 
 ## Copying text from the terminal
 
-Claude Code in the VS Code terminal always uses the classic renderer. To copy its output, select the text with the mouse and press `Ctrl+Shift+C`.
-
-Background sessions (`claude agents`, `claude --bg`) are turned off in Datacoves.
+To copy text from Claude Code in the VS Code terminal, select it with the mouse and press `Ctrl+Shift+C`.
 
 ## MCP servers
 

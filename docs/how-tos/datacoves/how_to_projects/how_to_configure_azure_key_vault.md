@@ -93,7 +93,7 @@ Airflow maps variables and connections to Key Vault secret names using a prefix:
 Azure Key Vault can be configured at the project level, at the environment level, or both. When configured at the project level, all environments under that project will use it by default. Individual environments can have their own configuration that takes precedence, or they can be set to inherit the project-level settings.
 
 :::note
-The `Azure Key Vault` option in the `Additional Secrets Backend` dropdown requires Datacoves 6.1 or later. On Datacoves 6.0, contact us at support@datacoves.com and we will configure it for you; send us the service principal credentials through a secure channel. If you would rather keep the credentials to yourself, you can instead create the Airflow connection and read secrets from your DAG code with the Azure SDK; see [Using Azure Key Vault directly from Airflow](/docs/how-tos/airflow/use-azure-key-vault#using-azure-key-vault-directly-from-airflow).
+The `Azure Key Vault` option in the `Additional Secrets Backend` dropdown requires Datacoves 6.1. In Datacoves 6.0 you can create the Airflow connection and read secrets from your DAG code with the Azure SDK; see [Using Azure Key Vault directly from Airflow](/docs/how-tos/airflow/use-azure-key-vault#using-azure-key-vault-directly-from-airflow).
 :::
 
 ### Project-level configuration

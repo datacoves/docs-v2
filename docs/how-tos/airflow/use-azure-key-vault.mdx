@@ -82,7 +82,7 @@ To auto mask your secret you can use `secret` or `password` in the variable name
 
 ## Using Azure Key Vault directly from Airflow
 
-While not recommended, you can bypass the Datacoves secrets manager integration by configuring an Airflow connection and reading secrets with the Azure Key Vault SDK. The SDK (`azure-identity` and `azure-keyvault-secrets`) is already installed in Datacoves Airflow images as part of the Microsoft Azure provider.
+You can also read secrets without the Datacoves secrets backend integration, by configuring an Airflow connection and reading secrets with the Azure Key Vault SDK. This does not need anything set up by Datacoves, but each DAG fetches its secrets explicitly: `Variable.get` and connection ids are not resolved from Key Vault this way. The SDK (`azure-identity` and `azure-keyvault-secrets`) is already installed in Datacoves Airflow images as part of the Microsoft Azure provider.
 
 When reading secrets this way, the [secret naming](#secret-naming) rules above do not apply: you fetch any Key Vault secret by its exact name, with no `airflow-variables-` or `datacoves-` prefix required.
 

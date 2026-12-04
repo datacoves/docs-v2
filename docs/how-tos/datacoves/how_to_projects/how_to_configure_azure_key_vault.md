@@ -34,7 +34,11 @@ When your Datacoves cluster runs on AKS and Airflow is configured with an Azure 
 }
 ```
 
-Grant that Managed Identity the `Key Vault Secrets User` role on your vault and you are done. If you are not sure whether your cluster is set up this way, or which identity it uses, contact us at support@datacoves.com.
+Grant that Managed Identity the `Key Vault Secrets User` role on your vault and you are done.
+
+:::note
+A Managed Identity requires the Datacoves platform team to set it up for your environment, so reach out to us at support@datacoves.com to coordinate the setup, or if you are not sure whether your cluster is set up this way or which identity it uses.
+:::
 
 :::note
 If your cluster uses a node-attached Managed Identity and the node carries more than one user-assigned identity, add `"managed_identity_client_id": "<client-id>"` to the configuration so the Azure SDK selects the right one.
@@ -87,6 +91,10 @@ Airflow maps variables and connections to Key Vault secret names using a prefix:
 ## Configure your Secrets Backend
 
 Azure Key Vault can be configured at the project level, at the environment level, or both. When configured at the project level, all environments under that project will use it by default. Individual environments can have their own configuration that takes precedence, or they can be set to inherit the project-level settings.
+
+:::note
+The `Azure Key Vault` option in the `Additional Secrets Backend` dropdown requires Datacoves 6.1. In Datacoves 6.0 you can create the Airflow connection and read secrets from your DAG code with the Azure SDK; see [Using Azure Key Vault directly from Airflow](/docs/how-tos/airflow/use-azure-key-vault#using-azure-key-vault-directly-from-airflow).
+:::
 
 ### Project-level configuration
 

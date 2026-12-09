@@ -1,7 +1,7 @@
 ---
 title: "Datacoves CLI Commands Reference"
 sidebar_label: CLI Commands
-description: "Reference for the datacoves CLI in the VS Code terminal: check_size_folder and the datacoves my commands to import, test, clean and inspect My Airflow."
+description: "Reference for the datacoves CLI in the VS Code terminal: check_size_folder, the datacoves my commands to import, test, clean and inspect My Airflow, and datacoves share to share your workspace."
 sidebar_position: 138
 ---
 # Datacoves CLI Commands
@@ -24,6 +24,8 @@ datacoves my parse-logs --help
 | [`datacoves my db-clean`](#datacoves-my-db-clean) | Clean the local Airflow database. |
 | [`datacoves my parse-logs`](#datacoves-my-parse-logs) | Show My Airflow DAG parsing times, or the parse log of one DAG file. |
 | [`datacoves my api-key`](#datacoves-my-api-key) | Manage My Airflow API keys. |
+| [`datacoves share`](#datacoves-share) | Share your VS Code workspace with a colleague. |
+| [`datacoves share stop`](#datacoves-share-stop) | Stop sharing your VS Code workspace. |
 
 :::tip
 Run `datacoves --install-completion` once to enable tab completion for `datacoves` commands in your shell. Open a new terminal for it to take effect.
@@ -231,4 +233,48 @@ Use the first 8 characters of the token (shown by the list command) to identify 
 
 ```bash
 datacoves my api-key delete abc12345
+```
+
+## datacoves share
+
+Shares your VS Code workspace with a colleague and prints a link to it. This is mainly for getting help: send the link to Datacoves support or to a teammate, and they can open your workspace in their browser and work in it with you.
+
+```bash
+datacoves share
+```
+
+The command explains what will be shared and asks you to confirm. The default answer is No. Once you confirm, it waits for the link to start working and then prints:
+
+- The link to send to your colleague
+- Who can open it
+- Roughly when sharing turns off by itself
+
+Sharing doesn't restart your workspace, so you can keep working while it is shared. Anything you have open, including terminals and running commands, stays as it is.
+
+| Option | Description |
+|---|---|
+| `--public` | Let anyone with the link open your workspace without logging in to Datacoves. |
+
+:::warning
+Whoever opens the link uses your workspace as you. They can see and change your files, use your terminal, and use everything available to you there, such as your git credentials, your database connections and your environment variables. Only send the link to people you trust, and stop sharing when you are done.
+:::
+
+By default, any logged in Datacoves user who has the link can open it. With `--public`, anyone who has the link can open it without logging in, so avoid `--public` unless your colleague cannot log in to Datacoves.
+
+While your workspace is shared, ports you have exposed from it can open up too: a port you set up as private becomes reachable by the same people as the link. The command lists the ones affected before you confirm.
+
+Sharing turns off by itself about 2 hours after you start it. To share again after that, run `datacoves share` again. You get a new link, and the old one doesn't work anymore.
+
+If your workspace is already shared, `datacoves share` prints the current link, who can open it, any exposed ports it opens up and when sharing ends, without changing anything. Running `datacoves share --public` on a workspace that is shared with the default access asks you to confirm, then keeps the same link but lets anyone open it.
+
+:::note
+If VS Code sharing is not available to you, the command says so and doesn't share anything. Contact Datacoves support if you need it.
+:::
+
+### datacoves share stop
+
+Stops sharing your VS Code workspace. The link stops working within a minute, and your workspace is not restarted.
+
+```bash
+datacoves share stop
 ```

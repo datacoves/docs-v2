@@ -1,0 +1,186 @@
+---
+title: "Allocate Airflow Billed Minutes per DAG"
+sidebar_label: "Billing per DAG"
+description: "Split the Airflow worker minutes returned by the Datacoves Billing API across your DAGs, using task durations from the Airflow REST API. No access to the Airflow metadata database is needed."
+sidebar_position: 5
+---
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+
+# Allocate Airflow billed minutes per DAG
+
+The [Billing API](/docs/how-tos/datacoves/how_to_worker_usage) returns the Airflow worker minutes billed per environment and per day. It does not break them down by DAG. To estimate what each DAG costs, you can compute each DAG's share of the work from the Airflow REST API and apply that share to the billed total.
+
+This works with the Airflow REST API alone, so you don't need to [sync the Airflow database](/docs/how-tos/airflow/sync-database) to your warehouse or query it.
+
+## How it works
+
+1. Get every task instance that started in the period from the Airflow REST API.
+2. Add up the task `duration` per DAG and turn it into a percentage of the total.
+3. Get the billed Airflow minutes for the same period from the Billing API.
+4. Multiply each DAG's percentage by the billed minutes.
+
+For example, if `daily_dbt_build` accounts for 40% of the task time in November and the Billing API reports 6,000 Airflow minutes for November, `daily_dbt_build` is allocated 2,400 minutes.
+
+:::tip Weight by duration, not by number of runs
+Billing is based on how long worker pods run, not on how many DAG runs there are. A DAG that runs once a day for two hours costs more than one that runs every 15 minutes for 30 seconds. Use task duration to weight DAGs.
+:::
+
+## What you need
+
+<Tabs>
+  <TabItem value="airflow3" label="Airflow 3" default>
+
+1. An Airflow API token for the environment: in the launchpad, go to **Environments**, open your environment's **Keys**, and click **Generate New Airflow Token**. Copy the token right away: it is only shown once.
+2. The **Airflow API URL** shown on that same page (`https://airflow-<env>.<your-domain>/api/v2/`).
+3. A Billing API key and the **Billing API URL**, from your project's **Keys** page. See [Billing API](/docs/how-tos/datacoves/how_to_worker_usage#billing-api-url--generating-an-api-key).
+
+```ini
+AIRFLOW_API_URL = "https://airflow-your-env.your-domain.com/api/v2/"
+AIRFLOW_API_TOKEN = "your-airflow-token"
+AIRFLOW_AUTH_SCHEME = "Bearer"
+DATACOVES__API_URL = "https://api.your-domain.com/api/v1/billing"
+DATACOVES__API_TOKEN = "your-billing-api-key"
+DATACOVES__ENVIRONMENT = "abc123"
+```
+
+  </TabItem>
+  <TabItem value="airflow2" label="Airflow 2">
+
+1. An Airflow API key and the **Airflow API URL** for the environment (`https://api-airflow-<env>.<your-domain>/api/v1/`). See [How to use the Airflow API](/docs/how-tos/airflow/use-airflow-api).
+2. A Billing API key and the **Billing API URL**, from your project's **Keys** page. See [Billing API](/docs/how-tos/datacoves/how_to_worker_usage#billing-api-url--generating-an-api-key).
+
+```ini
+AIRFLOW_API_URL = "https://api-airflow-your-env.your-domain.com/api/v1/"
+AIRFLOW_API_TOKEN = "your-airflow-api-key"
+AIRFLOW_AUTH_SCHEME = "Token"
+DATACOVES__API_URL = "https://api.your-domain.com/api/v1/billing"
+DATACOVES__API_TOKEN = "your-billing-api-key"
+DATACOVES__ENVIRONMENT = "abc123"
+```
+
+  </TabItem>
+</Tabs>
+
+Store these values in a `.env` file and add it to your `.gitignore`. Run the script from the same place you already call the Billing API from, for example a terminal in Datacoves VS Code.
+
+## Allocate the billed minutes
+
+The script below takes a start and end date (`YYYY-MM-DD`, UTC, both included), pages through the task instances that started in that period, and prints each DAG's share and allocated minutes.
+
+```python
+# dag_billing_share.py
+import os
+import sys
+from collections import defaultdict
+
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
+AIRFLOW_API_URL = os.getenv("AIRFLOW_API_URL").rstrip("/")
+AIRFLOW_HEADERS = {
+    "Authorization": f"{os.getenv('AIRFLOW_AUTH_SCHEME', 'Bearer')} "
+    f"{os.getenv('AIRFLOW_API_TOKEN')}"
+}
+BILLING_API_URL = os.getenv("DATACOVES__API_URL").rstrip("/")
+BILLING_HEADERS = {"Authorization": f"Token {os.getenv('DATACOVES__API_TOKEN')}"}
+ENV_SLUG = os.getenv("DATACOVES__ENVIRONMENT")
+
+# Seconds added to every task instance to account for worker pod start-up,
+# which is billed but is not part of the task duration. 0 = duration only.
+TASK_OVERHEAD_SECONDS = 0
+PAGE_SIZE = 100
+
+
+def task_seconds_per_dag(start, end):
+    """Sum task duration (plus overhead) per DAG for tasks started in the period."""
+    seconds = defaultdict(float)
+    runs = defaultdict(set)
+    offset = 0
+    while True:
+        response = requests.get(
+            # "~" means "all DAGs" and "all DAG runs"
+            f"{AIRFLOW_API_URL}/dags/~/dagRuns/~/taskInstances",
+            headers=AIRFLOW_HEADERS,
+            params={
+                "start_date_gte": f"{start}T00:00:00Z",
+                "start_date_lte": f"{end}T23:59:59Z",
+                "limit": PAGE_SIZE,
+                "offset": offset,
+            },
+        )
+        response.raise_for_status()
+        payload = response.json()
+        task_instances = payload["task_instances"]
+        for ti in task_instances:
+            if ti.get("duration") is None:
+                continue  # still running, or never started
+            seconds[ti["dag_id"]] += ti["duration"] + TASK_OVERHEAD_SECONDS
+            runs[ti["dag_id"]].add(ti["dag_run_id"])
+        offset += len(task_instances)
+        if not task_instances or offset >= payload["total_entries"]:
+            return seconds, runs
+
+
+def billed_airflow_minutes(start, end):
+    """Total Airflow minutes billed for the environment in the period."""
+    response = requests.get(
+        f"{BILLING_API_URL}/{ENV_SLUG}/",
+        headers=BILLING_HEADERS,
+        params={"start_date": start, "end_date": end, "service": "airflow"},
+    )
+    response.raise_for_status()
+    return sum(record["amount_minutes"] for record in response.json())
+
+
+def main(start, end):
+    seconds, runs = task_seconds_per_dag(start, end)
+    billed = billed_airflow_minutes(start, end)
+    total = sum(seconds.values()) or 1
+
+    print(f"Billed Airflow minutes {start} to {end}: {billed}")
+    print(f"{'DAG':<40} {'Runs':>6} {'Task hours':>11} {'Share':>7} {'Minutes':>9}")
+    for dag_id, secs in sorted(seconds.items(), key=lambda item: -item[1]):
+        share = secs / total
+        print(
+            f"{dag_id:<40} {len(runs[dag_id]):>6} {secs / 3600:>11.1f} "
+            f"{share:>7.1%} {share * billed:>9.0f}"
+        )
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])
+```
+
+Run it for a month:
+
+```bash
+python dag_billing_share.py 2026-11-01 2026-11-30
+```
+
+Example output:
+
+```
+Billed Airflow minutes 2026-11-01 to 2026-11-30: 6000
+DAG                                        Runs  Task hours   Share   Minutes
+daily_dbt_build                              30        36.0   40.0%      2400
+hourly_api_extract                          720        27.0   30.0%      1800
+weekly_snapshot                               4        18.0   20.0%      1200
+data_quality_checks                         120         9.0   10.0%       600
+```
+
+## Why the numbers don't add up exactly
+
+The sum of task durations is always lower than the billed minutes, usually by around 10%. Billing counts the whole time the worker pod is running, including syncing your repository and starting Airflow inside the pod, while the task `duration` only counts the time your task code runs. See [How Datacoves billing works](/docs/reference/airflow/airflow-billing) for the full breakdown.
+
+Because the script uses durations only to compute percentages, that difference is spread across DAGs and the allocated minutes still add up to the billed total. The start-up time is roughly the same for every task, though, so DAGs with many short tasks are slightly under-weighted. If that matters for you, set `TASK_OVERHEAD_SECONDS` to a fixed value per task instance. You can estimate it for your environment as:
+
+```
+(billed minutes x 60 - sum of task durations in seconds) / number of task instances
+```
+
+:::note
+- Tasks are assigned to the day they started (UTC). A task that runs across midnight is counted entirely on its start date.
+- Airflow may clean up old task instances. Run the script for recent periods, or save its output every month.
+:::

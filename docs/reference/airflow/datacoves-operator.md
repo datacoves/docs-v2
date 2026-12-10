@@ -117,15 +117,16 @@ Datacoves has the following Airflow Data Sync Operators: `DatacovesDataSyncOpera
 Both of them receive the same arguments, so we won't differentiate examples. Select the appropriate provider for your Data Warehouse.
 
 :::note
-To avoid synchronizing unnecessary Airflow tables, the following Airflow tables are synced by default: `ab_permission`, `ab_role`, `ab_user`, `dag`, `dag_run`, `dag_tag`, `import_error`, `job`, `task_fail`, `task_instance`
+These operators require Datacoves 6.1 on both Airflow 2 and Airflow 3. Which tables are loaded, and how, depends on the Airflow version; see [Sync Airflow database](/docs/how-tos/airflow/sync-database#tables).
 :::
 
 These operators can receive:
 
-- `tables`: a list of tables to override the default ones. _Warning:_ An empty list `[]` will perform a full-database sync.
-- `additional_tables`: a list of additional tables you would want to add to the default set.
-- `destination_schema`: the destination schema where the Airflow tables will end-up. By default, the schema will be named as follows: `airflow-{datacoves environment slug}` for example `airflow-qwe123`
-- `service_connection_name` The name of your environment variables from your [service connection](/docs/how-tos/datacoves/how_to_service_connections) which are automatically injected to airflow if you select `Environment Variables` as the `Delivery Mode`.
+- `additional_tables`: a list of tables to load on top of the default ones. The default tables are always loaded.
+- `tables`: same as `additional_tables`; it doesn't replace the default tables.
+- `destination_schema`: the destination schema where the Airflow tables will end up. By default it is named after the environment, `airflow_{datacoves environment slug}`, for example `airflow_qwe123`
+- `connection_id`: the name of your Airflow [service connection](/docs/how-tos/datacoves/how_to_service_connections), if you selected `Airflow Connection` as the `Delivery Mode`.
+- `service_connection_name`: the name of your [service connection](/docs/how-tos/datacoves/how_to_service_connections) whose environment variables are injected into Airflow, if you selected `Environment Variables` as the `Delivery Mode`. Defaults to `load_airflow`. Use either this or `connection_id`, not both.
 
 ```python
 """## Datacoves Airflow db Sync Sample DAG
@@ -133,21 +134,22 @@ This DAG is a sample using the DatacovesDataSyncOperatorSnowflake Airflow Operat
 to sync the Airflow Database to a target db
 """
 
+from pendulum import datetime
+
 from airflow.decorators import dag
 from operators.datacoves.data_sync import DatacovesDataSyncOperatorSnowflake
 
 @dag(
-    default_args={"start_date": "2021-01"},
+    default_args={"start_date": datetime(2026, 1, 1)},
     description="sync_data_script",
-    schedule_interval="0 0 1 */12 *",
+    schedule="0 0 1 */12 *",
     tags=["version_3"],
     catchup=False,
 )
 def sync_airflow_db():
-    # service connection name default is 'airflow_db_load'.
-    # Destination type default is 'snowflake' (and the only one supported for now)
+    # Use DatacovesDataSyncOperatorRedshift for Redshift.
     sync_data_script = DatacovesDataSyncOperatorSnowflake(
-        service_connection_name="airflow_db_load",  # this can be omitted or changed to another service connection name.
+        service_connection_name="load_airflow",  # the default; can be omitted or changed to another service connection name.
     )
 
 sync_airflow_db()

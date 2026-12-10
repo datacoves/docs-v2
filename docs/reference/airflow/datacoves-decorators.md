@@ -201,16 +201,16 @@ These files are downloaded by default (when `download_static_artifacts=True`) an
 ### @task.datacoves_airflow_db_sync
 
 :::note
-The following Airflow tables are synced by default: `ab_permission`, `ab_role`, `ab_user`, `dag`, `dag_run`, `dag_tag`, `import_error`, `job`, `task_fail`, `task_instance`. 
+Requires Datacoves 6.1 on both Airflow 2 and Airflow 3. Which tables are loaded, and how, depends on the Airflow version; see [Sync Airflow database](/docs/how-tos/airflow/sync-database#tables).
 :::
 
 **Params:**
 
 - `db_type`: The data warehouse you are using. Currently supports `redshift` or `snowflake`.
-- `destination_schema`: The destination schema where the Airflow tables will end up. By default, the schema will be named as follows: `airflow-{datacoves environment slug}`, for example `airflow-qwe123`.
+- `destination_schema`: The destination schema where the Airflow tables will end up. By default it is named after the environment, `airflow_{datacoves environment slug}`, for example `airflow_qwe123`.
 - `connection_id`: The name of your Airflow [service connection](/docs/how-tos/datacoves/how_to_service_connections) which is automatically added to airflow if you select `Airflow Connection` as the `Delivery Mode`.
-- `additional_tables`: A list of additional tables you would want to add to the default set.
-- `tables`: A list of tables to override the default ones from above. Warning: An empty list `[]` will perform a full-database sync.
+- `additional_tables`: A list of tables to load on top of the default ones. The default tables are always loaded.
+- `tables`: Same as `additional_tables`; it doesn't replace the default tables.
 
 ```python
 def airflow_data_sync():

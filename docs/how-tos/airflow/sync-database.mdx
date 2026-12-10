@@ -1,26 +1,45 @@
 ---
-title: Sync the Internal Airflow Database in Datacoves
-sidebar_label: Sync Internal Database
-description: "How to sync the internal Airflow metadata database in Datacoves to apply configuration changes, reset state, or recover from database inconsistencies."
+title: Sync the Airflow Database to Your Data Warehouse in Datacoves
+sidebar_label: Sync Airflow Database
+description: "How to load the Airflow metadata tables (DAGs, DAG runs, task instances, users) of a Datacoves environment into Snowflake or Redshift, to build dbt models on your orchestration history."
 sidebar_position: 3
 ---
 
 # Sync Airflow database
 
-It is now possible to synchronize the Datacoves Airflow database to your Data Warehouse
+You can load the metadata tables of your environment's Airflow (DAGs, DAG runs, task instances, users and roles) into your data warehouse, and build dbt models on your orchestration history: run durations, failure rates, DAG activity and so on.
 
 :::note
 This is currently only available for Snowflake and Redshift warehouses.
 :::
+
+:::note
+This task requires Datacoves 6.1 on both Airflow 2 and Airflow 3. In Datacoves 6.0 it fails on both.
+:::
+
 ## Data Sync Decorator
 
 To synchronize the Airflow database, we can use an Airflow DAG with the Datacoves Airflow Decorator below.
 
 ```python
 @task.datacoves_airflow_db_sync
-``` 
+```
 
-To avoid synchronizing unnecessary data, the following Airflow tables are always loaded.  Where possible, these are loaded incrementally for higher performance:
+The decorator can receive:
+- `db_type`: the destination warehouse type, "snowflake" or "redshift"
+- `connection_id`: the name of the Airflow Service Connection in Datacoves that will be used by the operator
+- `additional_tables`: list of tables to load on top of the default ones (`tables` does the same)
+- `destination_schema`: the destination schema where the Airflow tables will end up. By default it is named after the environment, `airflow_{datacoves environment slug}`, for example `airflow_qwe123`
+
+![airflow_load](assets/service_connection_airflow_raw.png)
+
+## Tables
+
+The default tables are always loaded; tables you add are loaded on top of them. Which ones, and how, depends on your environment's Airflow version.
+
+### Airflow 2
+
+The tables are read from the Airflow database. Where possible, they are loaded incrementally:
 - `ab_permission`
 - `ab_role`
 - `ab_user`
@@ -32,13 +51,21 @@ To avoid synchronizing unnecessary data, the following Airflow tables are always
 - `task_fail` (incrementally loaded by start_date)
 - `task_instance` (incrementally loaded by updated_at)
 
-The decorator can receive:
-- `db_type`: the destination warehouse type, "snowflake" or "redshift"
-- `connection_id`: the name of the Airflow Service Connection in Datacoves that will be used by the operator
-- `tables`: list of additional tables to load
-- `destination_schema`: the destination schema where the Airflow tables will end-up. By default, the schema will be named as follows: `airflow-\{datacoves environment slug\}` for example `airflow-qwe123`
+### Airflow 3
 
-![airflow_load](assets/service_connection_airflow_raw.png)
+Airflow 3 tasks can't read the Airflow database, so the same records are read through the Airflow REST API. These tables are loaded:
+- `ab_permission`, `ab_role`, `ab_user`
+- `dag`
+- `dag_run` (only the runs that changed since the last sync, updated in place)
+- `import_error`
+- `job`
+- `task_instance` (only the task instances that changed since the last sync, updated in place)
+
+What changes compared to Airflow 2:
+- `dag_tag` and `task_fail` are not loaded, and neither are tables you add: the API doesn't expose them. The task logs a warning for each one it skips.
+- The columns are the ones the API returns, not the database's. Columns the API renames keep their database name (`run_id` in `dag_run` and `task_instance`, `id` in `import_error`). Nested values, such as DAG tags or a run's conf, are stored as JSON in a single column.
+- If you upgrade an environment from Airflow 2 to Airflow 3 and keep the same destination schema, the first sync replaces the tables the Airflow 2 sync created. No history is lost: the upgrade keeps the Airflow database, so the API returns the same runs.
+
 ## Example DAG
 
 ```python
@@ -54,7 +81,7 @@ from airflow.decorators import dag, task
         "email_on_failure": False,
         "retries": 3
     },
-    description="Sample DAG for dbt build",
+    description="Sample DAG to sync the Airflow database",
     schedule="0 0 1 */12 *",
     tags=["extract_and_load"],
     catchup=False,
@@ -64,7 +91,7 @@ def airflow_data_sync():
         db_type="snowflake",
         destination_schema="airflow_dev",
         connection_id="main",
-        # tables=["additional_table_1", "additional_table_2"],
+        # additional_tables=["additional_table_1", "additional_table_2"],
     )
     def sync_airflow_db():
         pass

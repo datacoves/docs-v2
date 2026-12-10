@@ -70,6 +70,10 @@ To estimate usage directly from Airflow metadata:
 
 The actual billed figure falls inside that range.
 
+:::tip
+To split your billed minutes across DAGs without querying the metadata database, use the Airflow REST API instead. See [Allocate Airflow billed minutes per DAG](/docs/how-tos/airflow/allocate-billing-per-dag).
+:::
+
 Example query:
 
 ```sql

@@ -6,7 +6,7 @@ sidebar_position: 71
 ---
 # How to configure a SSH Key to clone a git repository
 
-Datacoves can generate the key for you, take a private key you provide, or read it from your own secrets backend; see [git SSH keys from your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend#git-ssh-keys).
+Datacoves can generate the key for you or take a private key you provide. When your project uses its own secrets backend, the private key is kept there instead of in Datacoves; see [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend#database-connections-and-keys-users).
 
 ## Clone a Git repository for development purposes (write access required)
 

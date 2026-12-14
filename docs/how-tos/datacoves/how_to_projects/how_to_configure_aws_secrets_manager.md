@@ -82,7 +82,7 @@ This configuration applies to all environments under the project unless overridd
 
 ![Project](../assets/menu_projects.gif)
 
-**Step 2:** Scroll down to the `Secrets` section and select `AWS Secrets Manager` from the `Additional Secrets Backend` dropdown.
+**Step 2:** Scroll down to the `Secrets & Identity` section and select `AWS Secrets Manager` from the `Secrets Backend` dropdown.
 
 ![Project Secrets Backend](../assets/edit_project_secrets_backend.jpg)
 
@@ -104,7 +104,11 @@ This configuration applies to all environments under the project unless overridd
 To learn how to read a variable from the AWS Secrets Manager check out our [How To](/docs/category/how-tos)
 
 :::tip
-For security purposes, once this has been saved you will not be able to view the values. To modify the Secrets backend you will need to set the Secrets backend to `None` and save the changes. Then start the setup again.
+For security purposes, once this has been saved you will not be able to view the values. To change them, click `Replace configuration`, write the whole configuration again and save; `Cancel` keeps the saved one.
+:::
+
+:::note
+Besides Airflow's variables and connections, the secrets backend also holds the credentials of your connections and the git SSH keys: Datacoves writes them under the `datacoves/` prefix, so its identity needs write access there. See [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
 :::
 
 ### Environment-level configuration
@@ -113,9 +117,9 @@ AWS Secrets Manager can also be configured directly at the environment level, in
  
 **Step 1:** Navigate to the Environments Admin page and click on the edit icon for the desired environment.
  
-**Step 2:** Go to **Services Configuration**, then select **Airflow settings**.
+**Step 2:** Open the **Secrets & Identity** tab. It is available whether or not Airflow is enabled in the environment.
  
-**Step 3:** Scroll down to the **Additional Secrets Backend** section. Select `AWS Secrets Manager` to configure it for this environment. If a project-level configuration exists and you want this environment to use it, leave the field set to `Use Project Settings`.
+**Step 3:** In **Secrets Backend**, select `AWS Secrets Manager` to configure it for this environment. To use the project's configuration, leave the field set to `Use Project Settings`; the tab then shows which backend the environment inherits from the project. When you override it, a warning reminds you that the environment will not use the project's backend.
  
 ![Environment Secrets Backend Override](../assets/edit_environment_secrets_backend.png) 
  
@@ -156,7 +160,7 @@ IRSA requires the Datacoves platform team to enable workload identity for your e
 
 The Datacoves team can provide your cluster's OIDC issuer and confirm the environment slug.
 
-**Step 2:** Once the Datacoves team confirms workload identity is enabled with your role, configure the `Additional Secrets Backend` exactly as described above but **omit** `aws_access_key_id` and `aws_secret_access_key`:
+**Step 2:** Once the Datacoves team confirms workload identity is enabled with your role, configure the `Secrets Backend` exactly as described above but **omit** `aws_access_key_id` and `aws_secret_access_key`:
 
 ```json
 {

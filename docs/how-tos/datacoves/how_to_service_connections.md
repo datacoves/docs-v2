@@ -30,7 +30,7 @@ A Service Connection consists of the following fields:
 
 ![Service Connection Connection Details](./assets/serviceconnection_editnew_details.png)
 
-Instead of entering the password, token, keyfile or Snowflake private key, you can reference it from your own secrets backend. See [Use warehouse credentials from your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
+When the environment uses your own secrets backend, the password, token, keyfile or Snowflake private key you enter is written there instead of Datacoves, or you can use a secret you already have there. See [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend#service-connections-airflow). For Snowflake, Airflow can also sign in with [workload identity](/docs/how-tos/snowflake/snowflake-workload-identity), with nothing stored.
 
 ## Getting Started Next Steps 
 In the following step, you will update your repository by incorporating the necessary folders and files for Airflow. Specifically, you will add the `orchestrate/dags` directories along with `automate/dbt/profiles.yml`. 

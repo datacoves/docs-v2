@@ -51,8 +51,13 @@ The services enabled for the environment may require additional configurations. 
   - **dbt profiles path:** The location where Airflow will find dbt profiles.yml file to use during a dbt run. This should be `automate/dbt`. Please be aware that you will need to create the `automate` and`dbt` folders as well as the `profiles.yml` in your repository. 
   - **YAML DAGs path:** When using yml based Airflow DAGs Airflow will look for the yml files in this location. We recommend this be set to `orchestrate/dags`. Please be aware that you will need to create the `orchestrate` and `dags` folders in your repository.
   - **Python DAGs path:** This is the location Airflow will look for the DAG definition files.  We recommend this be set to `orchestrate/dag_yml_definitions`. Please be aware that you will need to create the `orchestrate` and `dag_yml_definitions` folders in your repository.
-  - **Additional Secrets Backend:** Allows you to configure AWS Secrets Manager for this specific environment. This can be set independently of the project-level configuration, or left as `Use Project Settings` to inherit it if one exists. See [Configure AWS Secrets Manager](/docs/how-tos/datacoves/how_to_projects/how_to_configure_aws_secrets_manager) for details.
 - OBSERVE (Docs) requires:
   -  **branch:** Here we specify the branch that will be synchronized for production dbt docs. This branch must exist in your git repository.
 
 ![Environments Create or Edit Services Configuration](./assets/environments_editnew_servicesconfig.png)
+
+## Secrets & Identity
+Where the environment reads its secrets from, and the identity Airflow uses with Snowflake. This tab is available whether or not Airflow is enabled.
+
+- **Secrets Backend:** We recommend leaving it as `Use Project Settings`, so the environment uses the project's backend like the project's other environments; the tab shows which one it inherits. Choose another backend only when this environment must keep its secrets apart, for example production. See [Configure AWS Secrets Manager](/docs/how-tos/datacoves/how_to_projects/how_to_configure_aws_secrets_manager) or [Configure Azure Key Vault](/docs/how-tos/datacoves/how_to_projects/how_to_configure_azure_key_vault), and [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
+- **Snowflake workload identity:** shown when the project has a Snowflake connection template. The Snowflake service user and role Airflow signs in with in this environment; empty fields use the project's settings. See [Connect Airflow to Snowflake with workload identity](/docs/how-tos/snowflake/snowflake-workload-identity).

@@ -27,7 +27,7 @@ A Project configuration consists of the following fields:
 
 When SSH is selected, an SSH public key will be automatically generated for you to configure in your git provider as a deployment key.
 
-If your cluster has it enabled, you can instead keep the deploy key in your own secrets backend: choose `From your secrets backend` under _Deploy key_. See [git SSH keys from your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend#git-ssh-keys).
+When the project uses your own secrets backend, the deploy key Datacoves generates can be kept there, or you can use a key you already have there: choose `Use an existing key from your secrets backend` under _Deploy key_. See [the project deploy key](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend#project-deploy-key).
 
 ![Repo SSH Key](../assets/projects_ssh_key.png)
 
@@ -73,6 +73,8 @@ See this [how-to guide on configuring Azure DevOps](/docs/how-tos/datacoves/how_
 </Tabs>
 
 - **CI/CD Provider:** When provided, this will display a link to your CI/CD jobs on the Observe tab of a Datacoves environment. Once you choose your provider, you will be able to specify your `CI jobs home URL`.
-- **Secrets Backend:** Datacoves provides a Secrets Backend out of the box; you can also configure additional Secrets Backends at the project level, at the environment level, or both. See [AWS Secrets Manager](/docs/how-tos/datacoves/how_to_projects/how_to_configure_aws_secrets_manager) for details. The same backend can also hold the warehouse credentials of your connections; see [Use warehouse credentials from your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
+- **Secrets & Identity:**
+  - **Secrets Backend:** `Datacoves Secrets Manager` keeps secrets in Datacoves. You can choose your own backend instead (AWS Secrets Manager, Azure Key Vault, GCP Secret Manager or HashiCorp Vault): every environment of the project uses it, unless an environment overrides it. Airflow reads its variables and connections from it, and Datacoves keeps the credentials of your connections and the git SSH keys there. See [AWS Secrets Manager](/docs/how-tos/datacoves/how_to_projects/how_to_configure_aws_secrets_manager), [Azure Key Vault](/docs/how-tos/datacoves/how_to_projects/how_to_configure_azure_key_vault) and [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
+  - **Snowflake workload identity:** shown when the project has a Snowflake connection template. Names the Snowflake service user of each environment and its role, for Airflow to sign in without a password or key. See [Connect Airflow to Snowflake with workload identity](/docs/how-tos/snowflake/snowflake-workload-identity).
 
 ![Project Secrets Backend](../assets/edit_project_secrets_backend.jpg)

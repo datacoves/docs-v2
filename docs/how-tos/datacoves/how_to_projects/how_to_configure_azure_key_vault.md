@@ -94,7 +94,7 @@ This configuration applies to all environments under the project unless overridd
 
 **Step 1:** Navigate to the Projects Admin page and click on the edit icon for the desired project.
 
-**Step 2:** Scroll down to the `Secrets` section and select `Azure Key Vault` from the `Additional Secrets Backend` dropdown.
+**Step 2:** Scroll down to the `Secrets & Identity` section and select `Azure Key Vault` from the `Secrets Backend` dropdown.
 
 **Step 3:** Paste the JSON configuration for the authentication method you chose above.
 
@@ -103,7 +103,11 @@ See the [Azure Key Vault secrets backend documentation](https://airflow.apache.o
 :::
 
 :::tip
-For security purposes, once this has been saved you will not be able to view the values. To modify the Secrets backend you will need to set the Secrets backend to `None` and save the changes. Then start the setup again.
+For security purposes, once this has been saved you will not be able to view the values. To change them, click `Replace configuration`, write the whole configuration again and save; `Cancel` keeps the saved one.
+:::
+
+:::note
+Besides Airflow's variables and connections, the secrets backend also holds the credentials of your connections and the git SSH keys: Datacoves writes them under the `datacoves/` prefix, so its identity needs write access there. See [Keep credentials and git keys in your secrets backend](/docs/how-tos/datacoves/how_to_credentials_from_secrets_backend).
 :::
 
 ### Environment-level configuration
@@ -112,9 +116,9 @@ Azure Key Vault can also be configured directly at the environment level, indepe
 
 **Step 1:** Navigate to the Environments Admin page and click on the edit icon for the desired environment.
 
-**Step 2:** Go to **Services Configuration**, then select **Airflow settings**.
+**Step 2:** Open the **Secrets & Identity** tab. It is available whether or not Airflow is enabled in the environment.
 
-**Step 3:** Scroll down to the **Additional Secrets Backend** section. Select `Azure Key Vault` to configure it for this environment. If a project-level configuration exists and you want this environment to use it, leave the field set to `Use Project Settings`.
+**Step 3:** In **Secrets Backend**, select `Azure Key Vault` to configure it for this environment. To use the project's configuration, leave the field set to `Use Project Settings`; the tab then shows which backend the environment inherits from the project. When you override it, a warning reminds you that the environment will not use the project's backend.
 
 :::note
 The configuration fields available at the environment level are the same as those at the project level. Any values entered here will take precedence over the project settings for this environment only.

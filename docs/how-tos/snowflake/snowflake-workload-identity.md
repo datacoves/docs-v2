@@ -13,23 +13,24 @@ Snowflake recognizes each environment by its identity (an OIDC issuer and subjec
 ## Requirements
 
 - The project has a Snowflake connection template.
+- Your cluster has a public OIDC issuer, which Snowflake uses to verify the environment's identity. Datacoves shows when it is missing; contact us to enable it.
 - A Snowflake admin who can create users and grant roles (`CREATE USER` with `WORKLOAD_IDENTITY`).
 - The service connection is delivered to Airflow as an `Airflow Connection`.
 
-## 1. Name the users and the role in the project
+## 1. Turn it on in each environment
 
-In _Admin > Projects_, edit the project and open _Secrets & Identity_. Under **Snowflake workload identity**:
+Workload identity is optional and off by default: environments whose connections use a key pair don't need it. In _Admin > Environments_, edit the environment, open the _Secrets & Identity_ tab and, under **Snowflake Workload Identity**, turn on **Use Snowflake Workload Identity in this environment**. Then check:
 
-- **Service user per environment:** the name of each environment's user, where `{environment}` stands for the environment's slug. It defaults to `AIRFLOW_{environment}`, so an environment `abc123` gets the user `AIRFLOW_ABC123`.
-- **Role:** the role the users get. Leave it empty to use the role of the project's Snowflake connection template.
+- **Service user:** the Snowflake user this environment's Airflow signs in as. It defaults to `AIRFLOW_<ENVIRONMENT SLUG>`, so an environment `abc123` gets the user `AIRFLOW_ABC123`.
+- **Role:** the role the user gets. It defaults to the role of the project's Snowflake connection template.
 
-Below, Datacoves shows the SQL for every environment of the project.
+Both fields show the defaults already typed in, and they work for most environments, so usually there is nothing to change. Saved unchanged, the environment keeps following the defaults: if the template's role changes later, so does this one. The tab also shows the SQL that creates the user, with these values.
 
-An environment can name its own user or role: in _Admin > Environments_, edit it and open the _Secrets & Identity_ tab. Empty fields there use the project's settings. The tab also shows that environment's SQL.
+This setting has nothing to do with the environment's secrets backend: workload identity stores nothing, so it works with any backend. It can't be turned off while a service connection uses it: move those connections to a key pair first.
 
 ## 2. Create the users in Snowflake
 
-Have a Snowflake admin run the SQL Datacoves shows for each environment. It looks like this:
+For each environment that uses workload identity, have a Snowflake admin run the SQL shown in its _Secrets & Identity_ tab. It looks like this:
 
 ```sql
 CREATE USER AIRFLOW_ABC123

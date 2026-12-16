@@ -79,7 +79,7 @@ Users don't choose anything: when the environment of a database connection uses 
 The keys in your user _Settings_ work the same way, when the project has your secrets backend:
 
 - **Database Authorization Keys:** both `Auto-generate RSA key pairs` and `Provide private key` write the private key to your backend. Use the key in a Snowflake database connection as usual; Datacoves keeps the public key, so you can register it on your Snowflake user.
-- **Git Access (SSH):** the auto-generated keys and a private key you provide are written to your backend. Add the public key to your git provider as usual.
+- **Git Access (SSH):** the auto-generated keys and a private key you provide are written to your backend. Add the public key to your git provider as usual, and test it. Each user has one git key: to replace it, delete it and generate a new one. VS Code stops while you have no tested key and starts again on its own, with the new key, once you test it; you don't need `Reset my environment`.
 
 An environment that overrides the project's backend with its own does not get the git SSH keys generated in the project's backend; its _Secrets & Identity_ tab warns about it, and the Git Access tab lists the environments that miss your key.
 
@@ -90,7 +90,11 @@ Credentials that users referenced from their backend in earlier releases keep wo
 In the [service connection](/docs/how-tos/datacoves/how_to_service_connections) form, when the environment uses your secrets backend:
 
 - **Typed passwords, tokens and keyfiles** (Redshift, Databricks, BigQuery) are written to the environment's backend when they are delivered as `Environment Variables`. Delivered as an `Airflow Connection`, they are kept in Datacoves; the form says so under the field.
-- **Snowflake** uses a key pair or [workload identity](/docs/how-tos/snowflake/snowflake-workload-identity). A key pair generated or pasted in the form is written to the environment's backend, and the connection's private key file points to it, so [`@task.datacoves_dbt`](/docs/reference/airflow/datacoves-decorators) works as usual.
+- **Snowflake** uses a key pair or [workload identity](/docs/how-tos/snowflake/snowflake-workload-identity). The `Key-pair type` of the form has three options:
+  - `Auto-generated RSA key pairs` and `Provided private key`: Datacoves writes the private key to the environment's backend, under `datacoves/environments/<environment>/keys/`.
+  - `Use an existing key from your secrets backend`: the key is already in your backend, and Datacoves writes nothing. Fill in the `Secret reference` (required) and, for key/value secrets such as Vault KV, the `Property` that holds the PEM key; leave it empty when the whole secret is the PEM.
+
+  Either way, the connection's private key file points to the key in your backend, so [`@task.datacoves_dbt`](/docs/reference/airflow/datacoves-decorators) works as usual.
 - **To use a secret you already have**, click `Use an existing secret from your backend instead` under the field and fill in:
   - **Secret reference:** the name or path of the secret, exactly as your backend calls it. The naming rules of the Airflow secrets backend (the `datacoves-` prefix, `airflow-connections-` and so on) do not apply. For HashiCorp Vault, the path is relative to the mount point, for example `snowflake/svc_loader` for `secret/snowflake/svc_loader`.
   - **Property:** the field that holds the value, when the secret stores several values (a Vault KV secret, or a JSON secret in AWS Secrets Manager). Leave it empty when the whole secret is the value.

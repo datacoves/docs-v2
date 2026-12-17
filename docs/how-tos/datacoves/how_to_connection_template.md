@@ -19,7 +19,7 @@ To create a new connection template click the `Create Connection Template` in th
 - **Name** This is the name users will see when selecting the base connection template when entering credentials for themselves or service accounts.
 - **Project** This defines the Datacoves project that should be associated with this connection template.
 - **Type** Defines the data warehouse provider so that users are presented the appropriate fields when entering their credentials.
-- **Enabled for users** This flag indicates whether this template will be available for users or only for service accounts. To simplify the end-user experience, it is best to show them only the templates they should use when entering their database credentials. If enabled, a new field will appear:
+- **Used by** Who the template is for: `Users and service connections`, `Users only` or `Service connections only (e.g. Airflow)`. To simplify the end-user experience, it is best to show users only the templates they should use when entering their database credentials, and to offer service connections only the templates meant for them. A template can't stop being available to service connections while any use it: the form lists them. For Snowflake, `Sign in with Snowflake` is shown only when the template is for users; service connections sign in with workload identity or a key pair. When the template is for users, a new field will appear:
 
 - **User field configuration** Defines how the DB connection `Username` field will be treated. It can be `provided` by the end-user or inferred using two strategies: from their email, or based on custom templates. The difference in these approaches will be noticed when the final user creates their respective connections in `Settings -> Database connections`
 
@@ -51,6 +51,16 @@ To create a new connection template click the `Create Connection Template` in th
 - `Database` - The default connection template database 
 - `Role`- The default connection template role
   ![Snowflake Connection Type](./assets/connections_editnew_snowflake.png)
+
+
+## Sign in with Snowflake
+
+Shown for Snowflake templates used by users. Users who choose `Snowflake sign-in` in a database connection sign in with their own Snowflake user, and Datacoves keeps a refresh token to connect on their behalf, with no password. Airflow doesn't use it: service connections sign in with [workload identity](/docs/how-tos/snowflake/snowflake-workload-identity) or a key pair.
+
+There are two ways to sign in:
+
+- **Your own security integration (recommended).** Your Snowflake admin creates a security integration with the SQL shown in the form and enters its client id and client secret in the template. Users sign in on Snowflake's page in their own browser, so your single sign-on and MFA work as usual, and your Snowflake admin decides how long a sign-in lasts and can revoke it.
+- **Snowflake's built-in sign-in.** Nothing to set up in Snowflake: it uses the `SNOWFLAKE$LOCAL_APPLICATION` integration every account has. Users sign in to Snowflake in a window Datacoves opens for them, so sign-in methods tied to their own browser or device may not work there. Use it to get started quickly.
 
 ## For Redshift, the available fields are: 
 

@@ -41,4 +41,4 @@ Grafana, Snowflake) when they are enabled for your environment. The GitHub Copil
 ## Learn more
 
 - [GitHub Copilot documentation](https://docs.github.com/en/copilot)
-- [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli)
+- [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/use-copilot-cli/overview)

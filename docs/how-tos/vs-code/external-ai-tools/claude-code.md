@@ -7,7 +7,7 @@ sidebar_position: 2
 
 # Claude Code
 
-[Claude Code](https://www.anthropic.com/claude-code) is an AI coding assistant available as both a CLI tool and a VS Code extension in Datacoves.
+[Claude Code](https://claude.com/product/claude-code) is an AI coding assistant available as both a CLI tool and a VS Code extension in Datacoves.
 
 ## Prerequisites
 

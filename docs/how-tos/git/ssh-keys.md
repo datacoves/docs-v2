@@ -16,8 +16,8 @@ sidebar_position: 71
 
 ## Clone a Git repository for deployment purposes (read-only access)
 
-[Github SSH deploy keys](https://docs.github.com/en/developers/overview/managing-deploy-keys)
+[Github SSH deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
 
-[Gitlab SSH deploy keys](https://docs.gitlab.com/ee/user/project/deploy_keys/)
+[Gitlab SSH deploy keys](https://docs.gitlab.com/user/project/deploy_keys/)
 
 [Bitbucket SSH deploy keys](https://support.atlassian.com/bitbucket-cloud/docs/add-access-keys/)

@@ -102,7 +102,7 @@ dbt compile --inline '{{ ref("us_population") }}' --state logs --defer
 9. Monitor query performance 
 
 Resources:
-See this article on using the [Snowflake Query Profiler](https://select.dev/posts/snowflake-query-profile)
+See this article on using the [Snowflake Query Profiler](https://select.dev/blog/how-to-use-the-snowflake-query-profile)
 
 ## Prevention Steps
 

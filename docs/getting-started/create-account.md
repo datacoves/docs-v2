@@ -90,7 +90,7 @@ See [How to configure an SSH Key](/docs/how-tos/git/ssh-keys) for details.
 Have the repository's **SSH** clone URL handy (e.g. `git@github.com:organization/repo.git`). If this will be a new dbt project, create a new repo and ensure at least one file is in the `main` branch such as a `README.md`.
 
 :::note[SSH blocked in your organization?]
-If your organization blocks git over SSH, select **HTTPS** as **Your clone method** in the wizard. You then enter the repository's **HTTPS** clone URL (e.g. `https://github.com/organization/repo.git`), your git username and a Personal Access Token (PAT) from your git provider in place of the developer key. Your token needs to be able to clone and push to the repository.
+If your organization blocks git over SSH, select **HTTPS** as **Your clone method** in the wizard. You then enter the repository's **HTTPS** clone URL (e.g. `https://github.com/organization/repo.git`), your git username and a Personal Access Token (PAT) from your git provider in place of the developer key. Your token needs to be able to clone and push to the repository. HTTPS replaces only the developer key. Datacoves services still need a GitHub App, or a deploy key and the repository's **SSH** clone URL.
 :::
 
 <div style={{ maxWidth: "450px", margin: "0 auto" }}>

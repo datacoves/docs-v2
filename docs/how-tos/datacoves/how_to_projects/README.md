@@ -28,8 +28,8 @@ A Project configuration consists of the following fields:
 When GitHub App is selected, Datacoves authenticates with a private GitHub App installed on the repository. The
 following fields must be filled in:
 
-- **Git SSH url:** SSH clone URL of the repository, which code-server uses
-- **Git HTTPS url:** HTTPS clone URL of the repository
+- **Git SSH url:** SSH clone URL of the repository, which code-server uses for developers who clone over SSH
+- **Git HTTPS url:** HTTPS clone URL of the repository, which code-server uses for developers who clone over HTTPS
 - **Client ID:** Client ID of the App
 - **Private key:** Private key generated on the App, empty on later edits to keep the stored one
 

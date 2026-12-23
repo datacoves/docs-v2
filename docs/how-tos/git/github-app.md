@@ -8,8 +8,8 @@ sidebar_position: 72
 
 For a repository on github.com, Datacoves authenticates with a GitHub App. The setup wizard and new projects
 start on it, and it also works in organizations that disable deploy keys. The App gives Datacoves services
-read-only access to the repository contents. To run the setup wizard, you still add a developer SSH key to
-your own GitHub account.
+read-only access to the repository contents. Developers clone with their own access: an SSH key, or a personal
+access token over HTTPS. The setup wizard asks for yours.
 
 ## What you need
 
@@ -28,8 +28,8 @@ your own GitHub account.
 ## 2. Generate a private key and copy the client ID
 
 1. The App page shows its **Client ID**. Copy it.
-2. Scroll to **Private keys** and select **Generate a private key**. GitHub downloads a `.pem` file. Keep it,
-   the private key is shown only once.
+2. In the left sidebar, open **Credentials**, then **Key pairs**, and select **New key**. GitHub downloads a
+   `.pem` file. Keep it, the private key is shown only once.
 
 ## 3. Install the App on the repository
 
@@ -43,14 +43,20 @@ Datacoves finds the installation ID by itself from the repository, so there is n
 
 ### In the setup wizard
 
-1. Enter the repository SSH URL, for example `git@github.com:organization/repo.git`, and the release branch.
-   The URL must be on `github.com`.
-2. Leave **Authentication** on **GitHub App**, where it starts.
-3. Paste the **Client ID** and the **Private key**.
-4. Select an **SSH key type**. The wizard shows your **SSH Developer Key**. Copy it.
-5. In GitHub, open Settings, SSH and GPG keys, and select **New SSH key**. Paste the key and save it.
-6. If your organization enforces SSO, authorize the key for the organization on the same page.
-7. Select **Next**.
+1. Select **Your clone method**, **SSH** or **HTTPS**. It sets how you clone the repository in VS Code.
+2. Enter the repository URL and the release branch. The URL must be on `github.com`, for example
+   `git@github.com:organization/repo.git` for SSH or `https://github.com/organization/repo.git` for HTTPS.
+3. Leave **Authentication** on **GitHub App**, where it starts.
+4. Paste the **Client ID** and the **Private key**.
+5. Add your own access to the repository:
+   - **With SSH**, select an **SSH key type** and copy the **SSH Developer Key**. In GitHub, open Settings, SSH
+     and GPG keys, select **New SSH key**, paste the key and save it. If your organization enforces SSO,
+     authorize the key for the organization on the same page.
+   - **With HTTPS**, enter your GitHub **Username** and a **Personal access token** with read and write access to
+     the repository. See
+     [GitHub's personal access token instructions](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens).
+     If your organization enforces SSO, authorize a classic token for the organization.
+6. Select **Next**.
 
 ### In a new project
 
@@ -73,8 +79,10 @@ url**, the **Client ID** and the **Private key**, then select **Save Changes**.
 
 ## What a GitHub App does not cover
 
-- **Personal development clones.** The App doesn't clone the repository for developers. Each developer adds
-  their own SSH key under User Settings, Git SSH Keys. Then code-server clones the repository for them. The
-  person who ran the setup wizard already added their key in that step.
+- **Personal development clones.** The App doesn't clone the repository for developers. Each developer sets up
+  their own access under User Settings,
+  [Git Access](/docs/how-tos/vs-code/initial#setup-git-connection-credentials), with an SSH key or with a
+  personal access token over HTTPS. Then code-server clones the repository for them. The person who ran the
+  setup wizard already added their key or token in that step.
 - **Repositories outside the installation.** A repository the App is not installed on fails the connection
   test with GitHub's answer. Add it to the installation.

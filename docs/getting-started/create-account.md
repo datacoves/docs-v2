@@ -60,13 +60,13 @@ Check out the Snowflake documentation on [finding the organization and account n
 
 ### Git
 
-Datacoves works with any git provider that supports SSH, such as GitHub, GitLab, Bitbucket, and Azure DevOps. For a repository on github.com, the wizard's Git Repository step authenticates with a GitHub App, and the Authentication select starts on GitHub App.
+Datacoves works with any git provider that supports SSH, such as GitHub, GitLab, Bitbucket, and Azure DevOps. For a repository on github.com, the wizard's Git Repository step authenticates with a GitHub App, and the Authentication select starts on GitHub App. **Your clone method** in the same step sets how you clone the repository yourself: SSH or HTTPS.
 
 **GitHub App**
-Register a private GitHub App in your organization with read-only Contents access, install it on the repository, and have its client ID and private key ready. See [How to configure a GitHub App](/docs/how-tos/git/github-app) for the steps. The wizard also generates a Developer Key, and you add it to your own git account as described below.
+Register a private GitHub App in your organization with read-only Contents access, install it on the repository, and have its client ID and private key ready. See [How to configure a GitHub App](/docs/how-tos/git/github-app) for the steps. If you clone over SSH, the wizard also generates a Developer Key, and you add it to your own git account as described below. If you clone over HTTPS, you enter your git username and a personal access token instead.
 
 **SSH keys**
-Use SSH keys for any other git provider, such as GitLab, Bitbucket, or Azure DevOps, and for a github.com organization that cannot use an App. With SSH keys, the wizard generates a Deploy Key and a Developer Key, tests both before you can continue, and the SSH key type is selectable for both.
+Use SSH keys for any other git provider, such as GitLab, Bitbucket, or Azure DevOps, and for a github.com organization that cannot use an App. With SSH keys, the wizard generates a Deploy Key. If you clone over SSH, it also generates a Developer Key. If you clone over HTTPS, you enter your git username and a personal access token instead. The SSH key type is selectable, and the wizard tests both connections before you can continue.
 
 **Deploy Key**
 Added to the repository and used by Datacoves services. You need the right role in your git provider to add it:

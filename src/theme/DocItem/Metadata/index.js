@@ -18,7 +18,8 @@ export default function MetadataWrapper(props) {
     '@type': 'TechArticle',
     headline: metadata.title,
     description: metadata.description,
-    url: siteConfig.url + metadata.permalink,
+    // trailingSlash is false, so match the canonical URL, which has no trailing slash.
+    url: (siteConfig.url + metadata.permalink).replace(/\/$/, ''),
     image,
     inLanguage: 'en',
     publisher: {'@id': 'https://datacoves.com/#organization'},

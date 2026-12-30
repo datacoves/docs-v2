@@ -24,7 +24,7 @@ Before logging in from Datacoves, enable device code login in your ChatGPT accou
 
 **Workspace / Enterprise accounts:** a workspace admin must enable device code authentication in the [admin permissions](https://chatgpt.com/admin/permissions) page.
 
-For more details, see [OpenAI's authentication docs](https://developers.openai.com/codex/auth).
+For more details, see [OpenAI's authentication docs](https://learn.chatgpt.com/docs/auth).
 
 ## Login
 
@@ -54,6 +54,6 @@ You may need to reload your browser tab after CLI login for the VS Code extensio
 
 ## Learn more
 
-- [OpenAI Codex documentation](https://developers.openai.com/codex)
-- [Codex authentication](https://developers.openai.com/codex/auth)
-- [Codex CLI reference](https://developers.openai.com/codex/cli/reference)
+- [OpenAI Codex documentation](https://learn.chatgpt.com/docs)
+- [Codex authentication](https://learn.chatgpt.com/docs/auth)
+- [Codex CLI reference](https://learn.chatgpt.com/docs/developer-commands?surface=cli)

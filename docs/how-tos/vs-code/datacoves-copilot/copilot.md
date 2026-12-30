@@ -213,7 +213,7 @@ Optimized GPT-4 models:
 - gpt-4o - Optimized GPT-4
 - gpt-4o-mini - Smaller optimized variant
 
-Refer to the [OpenAI Models documentation](https://platform.openai.com/docs/models) for the most up-to-date list of models and capabilities.
+Refer to the [OpenAI Models documentation](https://developers.openai.com/api/docs/models) for the most up-to-date list of models and capabilities.
 
 </TabItem>
 
@@ -223,7 +223,7 @@ Refer to the [OpenAI Models documentation](https://platform.openai.com/docs/mode
 
 Datacoves Copilot supports Azure OpenAI models through the OpenAI API compatible interface.
 
-Website: https://azure.microsoft.com/en-us/products/ai-services/openai-service
+Website: https://azure.microsoft.com/en-us/products/ai-foundry/models/openai/
 
 #### Secret value format
 
@@ -317,7 +317,7 @@ Use your **deployment name** from Azure AI Foundry as the `openAiModelId`. This 
 - Use your **deployment name** in Azure as both the URL path segment and `openAiModelId`
 - The `api-version` parameter is required in the endpoint URL
 
-Refer to [Azure OpenAI documentation](https://learn.microsoft.com/en-us/azure/ai-foundry/openai/concepts/models) for the most current model availability and regional deployment options.
+Refer to [Azure OpenAI documentation](https://learn.microsoft.com/en-us/azure/foundry/foundry-models/concepts/models-sold-directly-by-azure) for the most current model availability and regional deployment options.
 
 </TabItem>
 

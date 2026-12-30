@@ -8,7 +8,7 @@ sidebar_position: 59
 
 ## Prerequisites
 
-DataHub utilizes [dbt artifacts](https://datahubproject.io/docs/generated/ingestion/sources/dbt/#module-dbt) to populate metadata. Before configuring DataHub, ensure that dbt artifacts are available in an S3 bucket.  
+DataHub utilizes [dbt artifacts](https://docs.datahub.com/docs/generated/ingestion/sources/dbt/#module-dbt) to populate metadata. Before configuring DataHub, ensure that dbt artifacts are available in an S3 bucket.  
 
 These artifacts include:
 
@@ -19,7 +19,7 @@ These artifacts include:
 
 ## Configuring the dbt Source in DataHub
 
-To ingest dbt metadata, configure the dbt source in DataHub. Refer to the [official documentation](https://datahubproject.io/docs/generated/ingestion/sources/dbt/#config-details) for details.
+To ingest dbt metadata, configure the dbt source in DataHub. Refer to the [official documentation](https://docs.datahub.com/docs/generated/ingestion/sources/dbt/#config-details) for details.
 
 ### Sample Configuration
 

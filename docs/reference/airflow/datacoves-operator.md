@@ -97,7 +97,7 @@ from operators.datacoves.dbt import DatacovesDbtOperator
         "email_on_failure": True,
     },
     description="Sample DAG for dbt build",
-    schedule_interval="0 0 1 */12 *",
+    schedule="0 0 1 */12 *",
     tags=["version_2"],
     catchup=False,
 )
@@ -139,7 +139,7 @@ from operators.datacoves.data_sync import DatacovesDataSyncOperatorSnowflake
 @dag(
     default_args={"start_date": "2021-01"},
     description="sync_data_script",
-    schedule_interval="0 0 1 */12 *",
+    schedule="0 0 1 */12 *",
     tags=["version_3"],
     catchup=False,
 )

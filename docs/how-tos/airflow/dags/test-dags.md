@@ -19,6 +19,7 @@ Here is an example script:
 """Example DAGs test. This test ensures that all Dags have tags, retries set to two, and no import errors.
 This is an example pytest and may not be fit the context of your DAGs. Feel free to add and remove tests."""
 
+import inspect
 import os
 import logging
 from contextlib import contextmanager
@@ -40,6 +41,8 @@ ALLOWED_OPERATORS = [
     "_PythonDecoratedOperator",  # this allows the @task decorator
     "DatacovesBashOperator",
     "DatacovesDbtOperator",
+    "_DatacovesBashDecoratedOperator",  # this allows the @task.datacoves_bash decorator
+    "_DatacovesDbtDecoratedOperator",  # this allows the @task.datacoves_dbt decorator
     "DatacovesDataSyncOperatorSnowflake",
     "_DatacovesDataSyncSnowflakeDecoratedOperator",
     "_DatacovesDataSyncRedshiftDecoratedOperator",
@@ -47,6 +50,13 @@ ALLOWED_OPERATORS = [
     'FivetranOperator',
     'FivetranSensor',
 ]
+
+def load_dag_bag():
+    """Airflow 3.3 removed DagBag's include_examples argument, so only pass it when it exists."""
+    if "include_examples" in inspect.signature(DagBag.__init__).parameters:
+        return DagBag(include_examples=False)
+    return DagBag()
+
 
 @contextmanager
 def suppress_logging(namespace):
@@ -64,7 +74,7 @@ def get_import_errors():
     Generate a tuple for import errors in the dag bag
     """
     with suppress_logging("airflow"):
-        dag_bag = DagBag(include_examples=False)
+        dag_bag = load_dag_bag()
 
         def strip_path_prefix(path):
             return os.path.relpath(path, os.environ.get("AIRFLOW_HOME"))
@@ -80,7 +90,7 @@ def get_dags():
     Generate a tuple of dag_id, <DAG objects> in the DagBag
     """
     with suppress_logging("airflow"):
-        dag_bag = DagBag(include_examples=False)
+        dag_bag = load_dag_bag()
 
     def strip_path_prefix(path):
         return os.path.relpath(path, os.environ.get("AIRFLOW__CORE__DAGS_FOLDER"))
@@ -173,6 +183,17 @@ from datacoves_airflow_provider.testing.custom_reporter import *
 
 ## Step 3: Add the following file to your github actions.
 
+Use the CI image that matches your environment. The Airflow major version is part of the image name and the tag is your Datacoves version:
+
+| Environment | Image |
+| --- | --- |
+| Airflow 2 | `datacoves/ci-airflow-v2-<adapter>:<Datacoves version>`, for example `datacoves/ci-airflow-v2-dbt-snowflake:6.1` |
+| Airflow 3 | `datacoves/ci-airflow-v3-<adapter>:<Datacoves version>`, for example `datacoves/ci-airflow-v3-dbt-snowflake:6.1` |
+
+`<adapter>` is `dbt-snowflake`, `dbt-redshift`, `dbt-bigquery` or `dbt-databricks`. There is no `latest` tag for these images.
+
+If you are moving from Airflow 2 to Airflow 3, or your workflow still uses an image without `v2` or `v3` in its name (`datacoves/ci-airflow-dbt-snowflake`), see [Update your CI workflow](/docs/how-tos/airflow/airflow-3-migration-check#update-your-ci-workflow).
+
 ```yaml
 # 10_integrate_airflow_changes.yml
 name: 🎯 Airflow Validations
@@ -195,15 +216,18 @@ jobs:
   airflow:
     name: Pull Request Airflow Tests
     runs-on: ubuntu-latest
-    # container: datacoves/ci-airflow-dbt-snowflake:3.3
-    container: datacoves/ci-airflow-dbt-snowflake:3.3
+    container:
+      # Use ci-airflow-v2-dbt-snowflake if your environment runs Airflow 2
+      image: datacoves/ci-airflow-v3-dbt-snowflake:6.1
+      # The image runs as the airflow user, which can't write to the GitHub runner's workspace
+      options: --user root
 
     env:
       AIRFLOW__CORE__DAGS_FOLDER: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/orchestrate/dags
       AIRFLOW__CORE__DAGBAG_IMPORT_TIMEOUT: 300
       AIRFLOW__ARTIFACTS_PATH: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/orchestrate
       DATACOVES__DBT_HOME: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/transform
-      DATACOVES__REPO_PATH: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}
+      DATACOVES__REPO_PATH_RO: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}
       PYTHONPATH: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}
       FORCE_COLOR: 1
       OUTPUT_FILE: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}/test_output.md
@@ -221,12 +245,14 @@ jobs:
 
       # if write-output is set in the prior step, the following step will run
       - name: Add PR comment of results of test_load_time_variables tests
+        if: always()
         uses: thollander/actions-comment-pull-request@v2
         with:
           filePath: ${{ env.OUTPUT_FILE }}
           comment_tag: Test DAGs Load time and variable usage at top level
 
       - name: Custom Airflow Validation Tests
+        if: always()
         env:
           NO_COLOR: 1
         run: pytest $AIRFLOW__ARTIFACTS_PATH/test_dags/validate_dags.py --output-file "$OUTPUT_FILE"

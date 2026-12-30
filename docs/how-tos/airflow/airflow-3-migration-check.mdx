@@ -1,10 +1,20 @@
 ---
-title: Check your DAGs for Airflow 3 migration issues
-sidebar_label: Airflow 3 migration check
-description: "Use the datacoves airflow3-check command to find and auto-fix Airflow 2 to 3 migration issues in your DAG code before upgrading your environment."
+title: Migrate from Airflow 2 to Airflow 3
+sidebar_label: Migrate to Airflow 3
+description: "Move a Datacoves environment from Airflow 2 to Airflow 3: check and fix your DAGs with datacoves airflow3-check, update your CI workflow and upgrade."
 sidebar_position: 20
 ---
-# Check your DAGs for Airflow 3 migration issues
+# Migrate from Airflow 2 to Airflow 3
+
+Moving an environment to Airflow 3 takes three changes:
+
+1. **Your DAGs:** find and fix the code that Airflow 3 no longer accepts, using `datacoves airflow3-check`.
+2. **Your CI workflow:** run your DAG tests on the Airflow 3 image.
+3. **Your environment:** switch it to Airflow 3, then update anything that calls the Airflow API.
+
+Do the first two while the environment is still on Airflow 2. The upgrade can't be undone.
+
+## Check your DAGs
 
 :::info
 The `datacoves airflow3-check` command is available in Datacoves 6.1 and later. It works regardless of the Airflow version your environment runs, so you can (and should) use it while still on Airflow 2.
@@ -28,11 +38,11 @@ Some Airflow 3 changes are not detected by those rules, so check for them by han
 
 | Airflow 2 pattern | Airflow 3 replacement |
 | --- | --- |
-| `email_on_failure` / `email_on_retry`, in `default_args` or passed to an operator | SMTP notifications (`SmtpNotifier`) |
-| `sla` inside `default_args` | Removed. `sla` passed directly to an operator and `sla_miss_callback` are detected. |
+| `email`, `email_on_failure` / `email_on_retry`, in `default_args` or passed to an operator | Still work, but are deprecated in favor of `SmtpNotifier`. You don't need to change them before upgrading. |
+| `sla` inside `default_args` | Remove it. Airflow 3 ignores it and logs a warning. `sla` passed directly to an operator and `sla_miss_callback` are detected. |
 | `execution_date` read from `get_current_context()` or inside a callback (`def on_failure(context): context["execution_date"]`) | `logical_date`. Reading it from `**context` / `**kwargs` in a task, or as a task parameter, is detected. |
 
-## Run the check
+### Run the check
 
 Open a terminal in your Datacoves workbench and run:
 
@@ -40,13 +50,38 @@ Open a terminal in your Datacoves workbench and run:
 datacoves airflow3-check
 ```
 
-By default it checks the DAGs folder configured for your environment. If Airflow is not enabled in the environment there is no configured DAGs folder, so pass the path to check (see below). Each finding shows the file, line, offending pattern, and the suggested replacement:
+By default it checks the DAGs folder configured for your environment. If Airflow is not enabled in the environment there is no configured DAGs folder, so pass the path to check. You can also pass a single file, which is easier to read when there are many findings.
 
+This is the check on a DAG from [Balboa](https://github.com/datacoves/balboa), our sample repository, before we moved it to Airflow 3:
+
+![datacoves airflow3-check reporting three findings in a Balboa DAG](./assets/airflow3-check.gif)
+
+Each finding shows the file and line, the code to change and the suggested replacement:
+
+```python
+airflow3-removal: [*] `schedule_interval` is removed in Airflow 3.0
+  --> orchestrate/dags/other_examples/variable_via_secrets_manager.py:23:5
+   |
+21 |     tags=["sample"],
+22 |     description="Testing task decorators",
+23 |     schedule_interval="0 0 1 */12 *",
+   |     ^^^^^^^^^^^^^^^^^
+24 | )
+25 | def variable_usage():
+   |
+help: Use `schedule` instead
 ```
-airflow3-suggested-update: `airflow.decorators.dag` is removed in Airflow 3.0
- --> orchestrate/dags/daily_run.py:13:2
-help: `dag` has been moved to `airflow.sdk` since Airflow 3.0
-```
+
+### Decide what to fix first
+
+The name at the start of each finding tells you how urgent it is. Checking all of Balboa's DAGs gave 105 findings, but only 2 had to be fixed before the upgrade:
+
+| Finding | What to do | In Balboa |
+| --- | --- | --- |
+| `airflow3-removal`, `airflow3-moved-to-provider`, `airflow3-incompatible-function-signature` | Fix before upgrading. The code fails on Airflow 3. | 2 |
+| `airflow-dag-no-schedule-argument`, `airflow3-dag-dynamic-value` | Fix before upgrading. The DAG loads, but behaves differently on Airflow 3. | 0 |
+| `airflow3-suggested-update`, `airflow3-suggested-to-move-to-provider`, `airflow31-moved` | Old locations that still work for now, except `Dataset` (see [Apply automatic fixes](#apply-automatic-fixes)). You can change them after upgrading. | 98 |
+| Other names starting with `airflow-` | Good practices, not related to the migration. Optional. | 5 |
 
 The exit code tells the result, so you can also use it in scripts or CI:
 
@@ -56,22 +91,35 @@ The exit code tells the result, so you can also use it in scripts or CI:
 | `1` | Issues found |
 | `2` | The check could not run, for example because no DAGs folder could be determined |
 
-To check a different directory (for example a scratch folder, or a repo with a non-standard layout), pass it explicitly:
+### Apply automatic fixes
 
-```bash
-datacoves airflow3-check path/to/dags
-```
-
-## Apply automatic fixes
-
-Some issues have fixes that ruff classifies as safe: `schedule_interval` -> `schedule`, `DummyOperator` -> `EmptyOperator` and `Dataset` -> `Asset`. In the check's output, `[*]` marks the findings `--fix` will apply, and the last line says how many are fixable. Apply them with:
+Some issues have fixes that ruff classifies as safe: `schedule_interval` -> `schedule`, `fail_stop` -> `fail_fast`, `DummyOperator` -> `EmptyOperator` and `Dataset` -> `Asset`. In the check's output, `[*]` marks the findings `--fix` will apply, and the last line says how many are fixable. Apply them with:
 
 :::warning
-Only `schedule_interval` -> `schedule` is safe to apply while the environment runs Airflow 2. The other automatic fixes write Airflow 3-only imports (`airflow.sdk`, `airflow.providers.standard`) that fail on Airflow 2. Run `--fix` on a branch you merge together with the upgrade, or use the portable patterns in the workflow below.
+Only `schedule_interval` -> `schedule` is safe to apply while the environment runs Airflow 2. The other automatic fixes write code that fails on Airflow 2: the `fail_fast` argument, and imports from `airflow.sdk` and `airflow.providers.standard`. Run `--fix` on a branch you merge together with the upgrade, or use the portable patterns in the workflow below.
 :::
 
 ```bash
 datacoves airflow3-check --fix
+```
+
+On the same Balboa DAG, `--fix` changes `schedule_interval` and leaves the two import findings for you to review:
+
+![datacoves airflow3-check --fix changing schedule_interval to schedule, followed by git diff](./assets/airflow3-check-fix.gif)
+
+```diff
+     tags=["sample"],
+     description="Testing task decorators",
+-    schedule_interval="0 0 1 */12 *",
++    schedule="0 0 1 */12 *",
+ )
+```
+
+The two that remain are one line to change by hand. This version only works on Airflow 3; while the environment is on Airflow 2, use the `try/except` import from the [recommended workflow](#recommended-workflow):
+
+```diff
+-from airflow.decorators import dag, task
++from airflow.sdk import dag, task
 ```
 
 `Dataset` and `DummyOperator` must be migrated before upgrading: `airflow.datasets` and `airflow.operators.dummy` no longer exist in the Airflow 3 version Datacoves runs, even though the check reports `Dataset` as a suggested update.
@@ -94,7 +142,7 @@ Commit or stash your work before running `--fix` so you can review the changes w
 Full rule coverage needs ruff 0.15 or later; the Datacoves 6.1 code-server image ships ruff 0.16. With an older ruff the command still runs, but warns that results may be missing rules.
 :::
 
-## Recommended workflow
+### Recommended workflow
 
 1. Run `datacoves airflow3-check` on your repository while the environment is still on Airflow 2 and work through the findings. Fixes like `schedule_interval` -> `schedule` already work on recent Airflow 2 releases; for any import whose new location exists only in Airflow 3 (`airflow.sdk`, `airflow.providers.standard`), use a `try/except` import while both versions are in play:
 
@@ -115,9 +163,117 @@ Full rule coverage needs ruff 0.15 or later; the Datacoves 6.1 code-server image
 
    The check recognizes this pattern and does not flag the Airflow 2 imports inside the `except` branch. Importing `EmptyOperator` from `airflow.operators.empty` without the `try/except` is flagged, because it also moved to `airflow.providers.standard`.
 
-2. Re-run it until it reports no issues.
-3. Coordinate the environment upgrade with your Datacoves administrator.
+2. Re-run it until only optional findings are left (see [Decide what to fix first](#decide-what-to-fix-first)). It doesn't have to reach zero: Balboa is already migrated and still has 5 good-practice findings.
+3. [Update your CI workflow](#update-your-ci-workflow) so your DAGs are also loaded with Airflow 3.
+4. [Upgrade the environment](#upgrade-the-environment).
 
 :::note
 The check covers Python DAG files. DAGs generated from YAML definitions (`dbt-coves generate airflow-dags`) are regenerated by the tooling and do not usually need manual migration.
 :::
+
+## Update your CI workflow
+
+If you [test your DAGs in GitHub Actions](/docs/how-tos/airflow/dags/test-dags), the job runs in a Datacoves image that includes Airflow. That image has to match the Airflow version of your environment, otherwise CI rejects valid DAGs or accepts DAGs that fail after you deploy them.
+
+### Change the image
+
+The Airflow major version is part of the image name, and the tag is your Datacoves version:
+
+| Environment | Image |
+| --- | --- |
+| Airflow 2 | `datacoves/ci-airflow-v2-dbt-snowflake:6.1` |
+| Airflow 3 | `datacoves/ci-airflow-v3-dbt-snowflake:6.1` |
+
+Replace `dbt-snowflake` with `dbt-redshift`, `dbt-bigquery` or `dbt-databricks` if you use another adapter.
+
+:::warning
+Images without `v2` or `v3` in the name, such as `datacoves/ci-airflow-dbt-snowflake`, no longer get version tags like `6.1`. Change them even if you stay on Airflow 2.
+:::
+
+### Update the rest of the job
+
+These changes apply to both the `v2` and `v3` images:
+
+```yaml
+    # Before
+    container: datacoves/ci-airflow-dbt-snowflake:5.0
+
+    env:
+      DATACOVES__REPO_PATH: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}
+```
+
+```yaml
+    # After
+    container:
+      image: datacoves/ci-airflow-v3-dbt-snowflake:6.1
+      options: --user root
+
+    env:
+      DATACOVES__REPO_PATH_RO: /__w/${{ github.event.repository.name }}/${{ github.event.repository.name }}
+```
+
+- **`options: --user root`**: the images run as the `airflow` user, which can't write to the GitHub runner's workspace. Without this option `actions/checkout` fails with `EACCES: permission denied`.
+- **`DATACOVES__REPO_PATH_RO`**: the Datacoves dbt and bash operators read this variable. Without it, DAGs that use them can fail to import with `KeyError: 'DATACOVES__REPO_PATH_RO'`.
+- **Installing packages**: if a step installs Python packages, use `python -m pip install`. The image's `pip` command refuses to run as root.
+
+### Update your validation tests
+
+If you copied `validate_dags.py` from our guide, `DagBag(include_examples=False)` fails on Airflow 3 with `TypeError: DagBag.__init__() got an unexpected keyword argument 'include_examples'`. Load the DAGs with this function instead, which works on both versions:
+
+```python
+import inspect
+
+from airflow.models import DagBag
+
+
+def load_dag_bag():
+    if "include_examples" in inspect.signature(DagBag.__init__).parameters:
+        return DagBag(include_examples=False)
+    return DagBag()
+```
+
+See [Run DAG tests in your CI/CD](/docs/how-tos/airflow/dags/test-dags) for the complete test file and workflow, or [the workflow Balboa uses](https://github.com/datacoves/balboa/blob/main/.github/workflows/10_feature_airflow_checks.yml) on Airflow 3.
+
+### Test on both versions before upgrading
+
+While the environment is still on Airflow 2, run the job on both images. This confirms that your DAGs are ready for Airflow 3 and still work today:
+
+```yaml
+jobs:
+  airflow:
+    name: Airflow Tests (${{ matrix.airflow }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        airflow: [v2, v3]
+    container:
+      image: datacoves/ci-airflow-${{ matrix.airflow }}-dbt-snowflake:6.1
+      options: --user root
+```
+
+If the job comments on the pull request, add `${{ matrix.airflow }}` to each `comment_tag` so the two runs don't overwrite each other's comment. After the upgrade, remove `v2` from the list.
+
+## Upgrade the environment
+
+:::warning
+Upgrading to Airflow 3 is one-way. You can't return the environment to Airflow 2. If you have more than one environment, start with a non-production one.
+:::
+
+1. Merge the DAG changes and check that they run on Airflow 2.
+2. Go to `Environments` in the navigation menu and click the Edit icon of the environment.
+3. Open the `Airflow settings` tab and, under `Version`, select `v3`. This option appears when the environment's Datacoves release includes Airflow 3.
+4. Click `Save Changes`. Airflow restarts on the new version.
+5. Check that there are no import errors in Airflow and run your most important DAGs.
+
+## Update calls to the Airflow API
+
+Scripts and external tools that call the Airflow API need a new URL and a new token after the upgrade:
+
+| | Airflow 2 | Airflow 3 |
+| --- | --- | --- |
+| URL | `https://api-airflow-<environment>.<your domain>/api/v1/` | `https://airflow-<environment>.<your domain>/api/v2/` |
+| `Authorization` header | `Token <API key>` or `Bearer <API key>` | `Bearer <token>` |
+
+- Copy the new URL and generate a new token from the environment's API page, as described in [How to use the Airflow API](/docs/how-tos/airflow/use-airflow-api).
+- Some endpoints and fields changed in `/api/v2`, for example `datasets` is now `assets`, and triggering a DAG run requires `logical_date` in the body (`null` runs it now). Check your calls against the [Airflow REST API reference](https://airflow.apache.org/docs/apache-airflow/stable/stable-rest-api-ref.html).

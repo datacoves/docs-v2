@@ -64,7 +64,7 @@ In the yml dag you can configure the image.
 
 ```yaml
 description: "Sample DAG with custom image"
-schedule_interval: "0 0 1 */12 *"
+schedule: "0 0 1 */12 *"
 tags:
   - version_2
 default_args:

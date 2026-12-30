@@ -530,7 +530,7 @@ const config = {
         darkTheme: prismThemes.oneDark,
         // Languages prism-react-renderer doesn't bundle. Jinja is defined in
         // src/theme/prism-include-languages.js, along with fence aliases.
-        additionalLanguages: ['bash', 'ini', 'kusto'],
+        additionalLanguages: ['bash', 'diff', 'ini', 'kusto'],
       },
       
     

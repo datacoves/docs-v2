@@ -2,7 +2,7 @@
 title: Request Custom CPU & Memory for Airflow Workers
 sidebar_label: Worker - Request CPU & Memory
 description: "Configure Kubernetes resource requests for individual Airflow tasks in Datacoves to allocate specific CPU and memory limits per DAG task."
-sidebar_position: 40
+sidebar_position: 160
 ---
 # How to request more memory or cpu resources on a particular DAG task
 
@@ -66,7 +66,7 @@ In the yml DAG you can configure the memory and cpu resources.
 
 ```yaml
 description: "Sample DAG with custom resources"
-schedule_interval: "0 0 1 */12 *"
+schedule: "0 0 1 */12 *"
 tags:
   - version_2
 default_args:

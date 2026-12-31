@@ -21,6 +21,13 @@ If the error keeps happening after these steps, contact us at
 [support@datacoves.com](mailto:support@datacoves.com) and include the status
 code shown on the error page.
 
+## Problems in VS Code
+
+If git, dbt or My Airflow fails in VS Code, run [`datacoves doctor`](/docs/reference/vscode/datacoves-cli#datacoves-doctor)
+in the terminal (Datacoves 6.2 and later). It checks your git access, database
+connections and My Airflow, and says what to fix. Its output has no passwords or
+keys, so include it if you contact support.
+
 ## What the codes mean
 
 ### 400 - Bad Request {#400}

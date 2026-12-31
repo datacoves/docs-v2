@@ -1,7 +1,7 @@
 ---
 title: "Datacoves CLI Commands Reference"
 sidebar_label: CLI Commands
-description: "Reference for the datacoves CLI in the VS Code terminal: check_size_folder and the datacoves my commands to import, test, clean and inspect My Airflow."
+description: "Reference for the datacoves CLI in the VS Code terminal: datacoves doctor to diagnose your workspace, check_size_folder and the datacoves my commands to import, test, clean and inspect My Airflow."
 sidebar_position: 138
 ---
 # Datacoves CLI Commands
@@ -18,6 +18,7 @@ datacoves my parse-logs --help
 
 | Command | Description |
 |---|---|
+| [`datacoves doctor`](#datacoves-doctor) | Check your workspace, git access, database connections and My Airflow. |
 | [`datacoves check_size_folder`](#datacoves-check_size_folder) | Check size of a directory. |
 | [`datacoves my import`](#datacoves-my-import) | Import connections and variables from Team Airflow into My Airflow. |
 | [`datacoves my pytest`](#datacoves-my-pytest) | Run pytest in My Airflow. |
@@ -34,6 +35,80 @@ Press `Tab` in the VS Code terminal to complete `datacoves` commands, subcommand
 ![Tab completion of datacoves commands](./assets/datacoves-cli-completion.gif)
 
 Tab completion is enabled by default in every new terminal since Datacoves 6.1. On earlier versions, run `datacoves --install-completion` once and open a new terminal. `datacoves --show-completion` prints the completion script instead, in case you want to add it to your shell configuration yourself.
+
+## datacoves doctor
+
+:::info
+Available in Datacoves 6.2 and later.
+:::
+
+Checks what usually breaks in a workspace and tells you what is wrong and how to fix it. Run it first when git, dbt or My Airflow stops working.
+
+```bash
+datacoves doctor
+```
+
+![datacoves doctor with every check passing](./assets/datacoves-cli-doctor.gif)
+
+The output has no passwords, tokens or private keys, only error messages and the fingerprint of your public SSH key, so you can paste it as is when you ask for help.
+
+### What it checks
+
+| Section | Checks |
+|---|---|
+| Workspace | The Datacoves API answers and accepts your workspace's token, your repository is cloned, your dbt packages are installed and there is disk space left. |
+| Git | Your repository is reachable over SSH or HTTPS, the same way git reaches it from the terminal. Over SSH, it shows the fingerprint of the key the git server accepted. |
+| Database connections | Your `profiles.yml` exists, is valid YAML and has the profile your dbt project uses, and dbt can connect with each connection in it. When one fails, you see the error the database returned. |
+| My Airflow | My Airflow is running and healthy, and all your DAG files can be imported. Skipped when My Airflow is not started. |
+
+Each check ends in one of these:
+
+| Result | Meaning |
+|---|---|
+| `OK` | It works. |
+| `WARN` | It works, but needs your attention, for example the disk is filling up or My Airflow is still starting. |
+| `FAIL` | It doesn't work. The lines below say why. |
+| `SKIP` | It doesn't apply to your workspace, or it couldn't be checked. |
+
+The exit code is `1` when at least one check fails, and `0` otherwise.
+
+### Check only one thing
+
+Pass one or more of `workspace`, `git`, `database` and `airflow` to check only those:
+
+```bash
+# Is my new SSH key being used?
+datacoves doctor git
+
+# Database connections and My Airflow
+datacoves doctor database airflow
+```
+
+This is a DAG that My Airflow can't import because of a missing module:
+
+![datacoves doctor airflow reporting a DAG file that can't be imported](./assets/datacoves-cli-doctor-airflow.gif)
+
+### Fix what it finds
+
+| Problem | What to do |
+|---|---|
+| The git server rejects the SSH key | Compare the fingerprint with the one in **User Settings > Git Access**. If they match, add that public key to your account in your git server. |
+| VS Code has no SSH key to use | Add a key in **User Settings > Git Access** and test it. If you already have one, restart VS Code. |
+| The git server rejects the username or token | Update them in **User Settings > Git Access**. |
+| The repository is not cloned | Fix git access first, then restart VS Code: the repository is cloned when it starts. |
+| A database connection fails | Check the connection in **User Settings > Database Connections** against the error shown. |
+| There is no `profiles.yml`, or it has no connections | Restart VS Code to generate it again. If the message mentions `DBT_PROFILES_DIR` or your dbt project, dbt is reading another file instead of `~/.dbt/profiles.yml`: unset the variable or remove that file to use the connections from User Settings. |
+| `profiles.yml` is not valid YAML | Fix the line shown. If you didn't edit the file, restart VS Code to generate it again. |
+| The dbt project uses a profile that is not in the file | Set `profile` in `dbt_project.yml` to one of the profiles listed. |
+| A connection has not been tested | Test it in **User Settings > Database Connections**. Only tested connections are added to your dbt profile. |
+| dbt packages are not installed | Run `dbt deps` in your dbt project. |
+| The disk is almost full | Find what takes the space with [`datacoves check_size_folder`](#datacoves-check_size_folder). |
+| A DAG file can't be imported | See the full error with [`datacoves my parse-logs --file <name>`](#datacoves-my-parse-logs). |
+| My Airflow ran out of memory | Check your DAG files for heavy code outside tasks. If it keeps happening, contact support. |
+
+:::note
+If a database connection uses MFA, each check sends you a request to approve. A connection that doesn't answer in 90 seconds is reported as failed.
+:::
 
 ## datacoves check_size_folder
 
